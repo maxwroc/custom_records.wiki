@@ -5,7 +5,26 @@ exposed over the WebSocket API for anyone building their own card or frontend.
 
 ### `custom_metrics/list_record_types`
 
-Returns the configured record types and their field definitions.
+Returns the configured record types and their field definitions, wrapped as
+`{"record_types": [...]}`. Each record type has an `id` (its identifier, matched
+against a card's configured `record_type`), a `name`, and `fields`. Each field
+definition has a `key` (its identifier), `label` (display name), `type`,
+`required`, `options` (for select types), and `default`.
+
+```json
+{
+  "record_types": [
+    {
+      "id": "blood_pressure",
+      "name": "Blood Pressure",
+      "fields": [
+        { "key": "systolic", "label": "Systolic", "type": "number", "required": true },
+        { "key": "notes", "label": "Notes", "type": "text" }
+      ]
+    }
+  ]
+}
+```
 
 ### `custom_metrics/list_records`
 
@@ -17,7 +36,16 @@ Params:
   always applies even if you omit it or ask for more)
 - `filter` — optional (see [Filtering](Dashboard-card#filtering))
 
-Returns records as `{"id": ..., "timestamp": ..., ...your fields}`.
+Returns records wrapped as `{"records": [...]}`, where each record has the shape
+`{"id": ..., "timestamp": ..., ...your fields}`:
+
+```json
+{
+  "records": [
+    { "id": 1, "timestamp": "2024-06-01T00:00:00Z", "systolic": 120 }
+  ]
+}
+```
 
 ### `custom_metrics/add_record`
 
