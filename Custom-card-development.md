@@ -1,8 +1,6 @@
-# Custom card development
-
 The integration ships one Lovelace card
 (`custom_components/custom_metrics/www/custom-metrics-card.js`), but the same
-backend is exposed over the [WebSocket API](WebSocket-API-Reference), so you can
+backend is exposed over the [WebSocket API](WebSocket-API-reference), so you can
 build your own card or frontend on top of it.
 
 ## How the bundled card is built and served
@@ -54,5 +52,5 @@ refetching).
 
 ## Reference
 
-See the [WebSocket API reference](WebSocket-API-Reference) for the full list of
+See the [WebSocket API reference](WebSocket-API-reference) for the full list of
 commands, their parameters, response shapes, and how to resolve `image` fields.

@@ -1,6 +1,4 @@
-# Adding a record
-
-Once you've [created a record type](Creating-a-Record-Type), you can add
+Once you've [created a record type](Creating-a-record-type), you can add
 records to it in three ways: from the dashboard card, by hand from Developer
 Tools, or [from an automation](#from-automations).
 
@@ -13,7 +11,7 @@ field type.
 
 ## From the dashboard card
 
-Add the [dashboard card](Dashboard-Card) for a record type. Its **Add record**
+Add the [dashboard card](Dashboard-card) for a record type. Its **Add record**
 button opens a popup form. Required fields are marked with `*`, configured
 defaults are pre-filled, and Enter submits the form.
 
@@ -88,10 +86,10 @@ actions:
 
 The `add_record` service is also exposed over the WebSocket API as
 `custom_metrics/add_record` — see the
-[WebSocket API reference](WebSocket-API-Reference).
+[WebSocket API reference](WebSocket-API-reference).
 
 ## Deleting a record
 
 Delete individual records from the card's per-row actions menu (⋮ → Delete,
 behind a confirmation), or programmatically via the
-[`custom_metrics/delete_record`](WebSocket-API-Reference) WebSocket command.
+[`custom_metrics/delete_record`](WebSocket-API-reference) WebSocket command.

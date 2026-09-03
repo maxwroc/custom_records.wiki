@@ -1,5 +1,3 @@
-# Installation
-
 ## HACS (recommended)
 
 1. In HACS, add this repository as a custom repository (category:
@@ -19,7 +17,7 @@ Settings → Devices & Services → **Add Integration** → search for
 That's it — no YAML required at any point, and only **one instance** is needed
 (it manages all of your record types).
 
-Next: [create your first record type](Creating-a-Record-Type).
+Next: [create your first record type](Creating-a-record-type).
 
 ## Uninstalling
 

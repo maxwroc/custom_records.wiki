@@ -3,13 +3,13 @@
 
 **How-to**
 
-- [Creating a record type](Creating-a-Record-Type)
-- [Adding a record](Adding-a-Record)
-- [Backing up records to CSV](Automations-CSV-Backups)
-- [Adding the dashboard card](Dashboard-Card)
+- [Creating a record type](Creating-a-record-type)
+- [Adding a record](Adding-a-record)
+- [Backing up records to CSV](Backing-up-records-to-CSV)
+- [Dashboard card](Dashboard-card)
 
 **Development**
 
-- [Developing this integration](Development)
-- [Custom card development](Custom-Card-Development)
-- [WebSocket API reference](WebSocket-API-Reference)
+- [Development](Development)
+- [Custom card development](Custom-card-development)
+- [WebSocket API reference](WebSocket-API-reference)

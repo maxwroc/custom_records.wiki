@@ -1,5 +1,3 @@
-# WebSocket API reference
-
 The service and the bundled card both talk to the same backend, which is also
 exposed over the WebSocket API for anyone building their own card or frontend.
 
@@ -17,7 +15,7 @@ Params:
 - `start` / `end` — optional ISO datetimes
 - `limit` — optional max rows, newest first (a server-side cap of **500**
   always applies even if you omit it or ask for more)
-- `filter` — optional (see [Filtering](Dashboard-Card#filtering))
+- `filter` — optional (see [Filtering](Dashboard-card#filtering))
 
 Returns records as `{"id": ..., "timestamp": ..., ...your fields}`.
 
@@ -41,7 +39,7 @@ Params:
 - `field` — a numeric field, required for `sum` / `avg` / `min` / `max`, not
   allowed for `count`
 - `start` / `end` — optional ISO datetimes
-- `filter` — optional (see [Filtering](Dashboard-Card#filtering))
+- `filter` — optional (see [Filtering](Dashboard-card#filtering))
 - `format` — optional: `table` (default) or `apexcharts`
 
 Returns sparse, ascending, gap-omitted buckets:

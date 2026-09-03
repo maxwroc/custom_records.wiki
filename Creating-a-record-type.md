@@ -1,5 +1,3 @@
-# Creating a record type
-
 A **record type** is one kind of thing you log (e.g. "Blood Pressure"), made
 up of typed **fields** (e.g. `systolic`, `diastolic`, `pulse`).
 
@@ -26,7 +24,7 @@ comma-separated list of options.
 The `image` type stores a **filesystem path** to an already-saved image; the
 integration copies it into its own managed storage (it does not decode or
 validate the image contents). See
-[Adding a record](Adding-a-Record#from-automations) for the
+[Adding a record](Adding-a-record#from-automations) for the
 doorbell-snapshot example.
 
 ## Managing a record type
@@ -39,7 +37,7 @@ with its own **Configure** / **Rename** / **Delete** actions — no separate
 - **Configure** — manage fields (add optional fields, edit a field's label,
   append new options to an existing `single_select` / `multi_select` field),
   set its retention period / maximum record count, and export/import its data
-  as CSV (see [CSV backups](Automations-CSV-Backups)).
+  as CSV (see [CSV backups](Backing-up-records-to-CSV)).
 
 ### What can't change
 

@@ -1,5 +1,3 @@
-# Adding the dashboard card
-
 Add a card to any dashboard with:
 
 ```yaml

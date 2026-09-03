@@ -1,5 +1,3 @@
-# Developing this integration
-
 This custom component was scaffolded from the
 [integration_blueprint template](https://github.com/ludeeus/integration_blueprint)
 and ships with a VS Code dev container that runs a standalone Home Assistant

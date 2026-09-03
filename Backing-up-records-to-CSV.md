@@ -1,5 +1,3 @@
-# Backing up records to CSV
-
 Each record type's data can be exported to and imported from CSV — from the UI
 for one-off backups, or via services for automation-driven backups.
 

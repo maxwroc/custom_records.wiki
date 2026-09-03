@@ -35,10 +35,10 @@ the long term. Custom Metrics Recorder was created to solve exactly that:
 - **Per-record-type retention rules.** Set how long, or how many, records to
   keep for each record type independently — instead of a single global recorder
   purge for the whole instance. See
-  [retention & growth](Creating-a-Record-Type#retention--growth).
+  [retention & growth](Creating-a-record-type#retention--growth).
 - **Easy CSV export** of a record type's data for backup or analysis, and
   **easy CSV import** to restore or bulk-load records — see
-  [CSV backups](Automations-CSV-Backups).
+  [CSV backups](Backing-up-records-to-CSV).
 - **One structured record instead of scattered entities.** A reading made of
   several fields (e.g. systolic + diastolic + pulse) is a single atomic record,
   not a handful of unrelated helpers that are hard to keep together and manage.
@@ -53,11 +53,11 @@ WebSocket API, and the dashboard card.
 
 - **[Installation](Installation)** — install via HACS or manually, then add the integration.
 - **How-to**
-  - [Creating a record type](Creating-a-Record-Type)
-  - [Adding a record](Adding-a-Record) (incl. from automations)
-  - [Backing up records to CSV (automations)](Automations-CSV-Backups)
-  - [Adding the dashboard card](Dashboard-Card)
+  - [Creating a record type](Creating-a-record-type)
+  - [Adding a record](Adding-a-record) (incl. from automations)
+  - [Backing up records to CSV (automations)](Backing-up-records-to-CSV)
+  - [Adding the dashboard card](Dashboard-card)
 - **Development**
   - [Developing this integration](Development)
-  - [Custom card development](Custom-Card-Development)
-  - [WebSocket API reference](WebSocket-API-Reference)
+  - [Custom card development](Custom-card-development)
+  - [WebSocket API reference](WebSocket-API-reference)
