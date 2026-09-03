@@ -5,7 +5,7 @@
 
 - [Creating a record type](Creating-a-record-type)
 - [Adding a record](Adding-a-record)
-- [Backing up records to CSV](Backing-up-records-to-CSV)
+- [Importing and exporting CSV data](Importing-and-exporting-CSV-data)
 - [Dashboard card](Dashboard-card)
 
 **Development**

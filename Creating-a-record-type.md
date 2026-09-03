@@ -37,7 +37,7 @@ with its own **Configure** / **Rename** / **Delete** actions — no separate
 - **Configure** — manage fields (add optional fields, edit a field's label,
   append new options to an existing `single_select` / `multi_select` field),
   set its retention period / maximum record count, and export/import its data
-  as CSV (see [CSV backups](Backing-up-records-to-CSV)).
+  as CSV (see [importing and exporting data](Importing-and-exporting-CSV-data)).
 
 ### What can't change
 

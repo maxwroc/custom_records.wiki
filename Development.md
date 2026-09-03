@@ -25,9 +25,27 @@ scripts/                 # setup / develop / lint helpers
 
 ## Dev container
 
-Open the repo in VS Code and reopen in the container. `scripts/setup` runs
-automatically (`postCreateCommand`) and Home Assistant is forwarded on port
-**8123**. The container uses Python 3.14.
+The repo ships a VS Code dev container (`.devcontainer.json`) that gives you a
+standalone Home Assistant instance with this integration already wired up. To
+load the repo into it:
+
+1. Install [Visual Studio Code](https://code.visualstudio.com/), the
+   [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers),
+   and a container runtime (Docker Desktop, or a compatible engine).
+2. In VS Code open the Command Palette (<kbd>F1</kbd>) and run
+   **Dev Containers: Clone Repository in Named Container Volume…** — this is the
+   recommended way to load the project (it clones into an isolated volume,
+   which is faster and avoids bind-mount/permission issues). Point it at your
+   fork/clone of `https://github.com/maxwroc/custom_metrics`.
+   - Already have the repo checked out locally? Open the folder in VS Code and
+     choose **Dev Containers: Reopen in Container** instead.
+3. Wait for the container to build. On first creation VS Code runs
+   `scripts/setup` automatically (`postCreateCommand`) to install the Python
+   dependencies. The container uses Python 3.14.
+4. Run `scripts/develop` (see below) to start Home Assistant. Port **8123** is
+   forwarded, so open http://localhost:8123 and add the integration
+   (Settings → Devices & Services → Add Integration → "Custom Metrics
+   Recorder").
 
 ## Scripts
 

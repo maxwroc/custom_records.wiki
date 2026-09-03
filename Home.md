@@ -38,7 +38,7 @@ the long term. Custom Metrics Recorder was created to solve exactly that:
   [retention & growth](Creating-a-record-type#retention--growth).
 - **Easy CSV export** of a record type's data for backup or analysis, and
   **easy CSV import** to restore or bulk-load records — see
-  [CSV backups](Backing-up-records-to-CSV).
+  [importing and exporting data](Importing-and-exporting-CSV-data).
 - **One structured record instead of scattered entities.** A reading made of
   several fields (e.g. systolic + diastolic + pulse) is a single atomic record,
   not a handful of unrelated helpers that are hard to keep together and manage.
@@ -55,7 +55,7 @@ WebSocket API, and the dashboard card.
 - **How-to**
   - [Creating a record type](Creating-a-record-type)
   - [Adding a record](Adding-a-record) (incl. from automations)
-  - [Backing up records to CSV (automations)](Backing-up-records-to-CSV)
+  - [Importing and exporting CSV data](Importing-and-exporting-CSV-data)
   - [Adding the dashboard card](Dashboard-card)
 - **Development**
   - [Developing this integration](Development)

@@ -1,7 +1,9 @@
-Each record type's data can be exported to and imported from CSV — from the UI
-for one-off backups, or via services for automation-driven backups.
+You can **export** a record type's data to a CSV file and **import** CSV data
+back into it — from the UI for one-off transfers, or via services from an
+automation. This is handy for backups, moving a record type between Home
+Assistant instances, or analyzing your data in a spreadsheet.
 
-## Home Assistant backups
+## Relationship to Home Assistant backups
 
 Normal Home Assistant backups already include the Custom Metrics database. The
 integration pauses new database operations and closes the database while HA
@@ -28,7 +30,8 @@ actions:
 
 ## From automations (services)
 
-The same operations are available as services, so you can schedule backups.
+The same operations are available as services, so you can automate exports and
+imports (e.g. a scheduled backup).
 
 ### Export
 
