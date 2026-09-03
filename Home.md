@@ -54,7 +54,7 @@ WebSocket API, and the dashboard card.
 - **[Installation](Installation)** — install via HACS or manually, then add the integration.
 - **How-to**
   - [Creating a record type](Creating-a-Record-Type)
-  - [Creating a record](Creating-a-Record)
+  - [Adding a record](Adding-a-Record)
   - [Creating records from automations](Automations-Creating-Records)
   - [Backing up records to CSV (automations)](Automations-CSV-Backups)
   - [Adding the dashboard card](Dashboard-Card)

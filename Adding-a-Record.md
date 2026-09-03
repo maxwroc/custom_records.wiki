@@ -1,4 +1,4 @@
-# Creating a record
+# Adding a record
 
 Once you've [created a record type](Creating-a-Record-Type), you can add
 records to it in three ways: from the dashboard card, by hand from Developer

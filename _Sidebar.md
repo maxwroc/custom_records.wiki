@@ -6,7 +6,7 @@
 **How-to**
 
 - [Create a record type](Creating-a-Record-Type)
-- [Create a record](Creating-a-Record)
+- [Add a record](Adding-a-Record)
 - [Records from automations](Automations-Creating-Records)
 - [CSV backups from automations](Automations-CSV-Backups)
 - [Add the dashboard card](Dashboard-Card)
