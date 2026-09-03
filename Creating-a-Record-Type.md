@@ -26,7 +26,7 @@ comma-separated list of options.
 The `image` type stores a **filesystem path** to an already-saved image; the
 integration copies it into its own managed storage (it does not decode or
 validate the image contents). See
-[Creating records from automations](Automations-Creating-Records) for the
+[Adding a record](Adding-a-Record#from-automations) for the
 doorbell-snapshot example.
 
 ## Managing a record type
