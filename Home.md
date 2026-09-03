@@ -20,19 +20,28 @@ Example use cases:
 
 ## What problem it solves
 
-Home Assistant is great at recording *entity state over time*, but it has no
-first-class way to log **arbitrary structured events with several fields at
-once**. People usually reach for one of these and hit a wall:
+Home Assistant's native helpers and sensors are great for live automation, but
+they aren't built for keeping and managing a personal **log of readings** over
+the long term. Custom Metrics Recorder was created to solve exactly that:
 
-- **`input_*` helpers** only hold a *current* value, not a history of entries,
-  and each helper is a single field — a blood-pressure reading (systolic +
-  diastolic + pulse, at one moment) can't be one atomic record.
-- **Template / SQL sensors** turn everything into a single state string plus
-  attributes, aren't designed for many timestamped rows, and need YAML.
-- **The recorder / history** stores state changes, not hand-entered or
-  multi-field data, and isn't meant for "add a row when I say so" logging.
-- **Utility-meter / statistics** are numeric-only and aggregate continuously
-  measured values, not discrete events you enter yourself.
+- **Keep the exact values forever.** Home Assistant's full-resolution history is
+  purged after a while (10 days by default), and its *long-term statistics* only
+  retain **hourly aggregates** — min/max/mean per hour — so your individual
+  atomic readings are lost. Custom Metrics stores every record you add,
+  unchanged and un-downsampled, for as long as you want.
+- **Log readings with a custom timestamp.** Record a measurement *as of when it
+  actually happened* (backfill an older reading), not just "now" like a state
+  change.
+- **Per-record-type retention rules.** Set how long, or how many, records to
+  keep for each record type independently — instead of a single global recorder
+  purge for the whole instance. See
+  [retention & growth](Creating-a-Record-Type#retention--growth).
+- **Easy CSV export** of a record type's data for backup or analysis, and
+  **easy CSV import** to restore or bulk-load records — see
+  [CSV backups](Automations-CSV-Backups).
+- **One structured record instead of scattered entities.** A reading made of
+  several fields (e.g. systolic + diastolic + pulse) is a single atomic record,
+  not a handful of unrelated helpers that are hard to keep together and manage.
 
 Custom Metrics Recorder gives you a proper little **multi-field, append-only
 log per record type**: real timestamped rows, typed fields (numbers, text,
