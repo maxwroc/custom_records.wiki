@@ -1,6 +1,24 @@
 The service and the bundled card both talk to the same backend, which is also
 exposed over the WebSocket API for anyone building their own card or frontend.
 
+Every request is a Home Assistant WebSocket message sent with
+`hass.connection.sendMessagePromise(...)`; the promise resolves with the parsed
+**response JSON** documented for each command (errors reject the promise). The
+TypeScript snippets below highlight where that JSON arrives — look for the
+`// ⤵ response JSON` marker.
+
+## Contents
+
+- [`custom_metrics/list_record_types`](#custom_metricslist_record_types)
+- [`custom_metrics/list_records`](#custom_metricslist_records)
+- [`custom_metrics/add_record`](#custom_metricsadd_record)
+- [`custom_metrics/delete_record`](#custom_metricsdelete_record)
+- [`custom_metrics/aggregate_records`](#custom_metricsaggregate_records)
+- [`custom_metrics/get_field_stats`](#custom_metricsget_field_stats)
+- [`custom_metrics/histogram_records`](#custom_metricshistogram_records)
+- [`custom_metrics/compare_periods`](#custom_metricscompare_periods)
+- [Image fields](#image-fields)
+
 ## Commands
 
 ### `custom_metrics/list_record_types`
@@ -10,6 +28,37 @@ Returns the configured record types and their field definitions, wrapped as
 against a card's configured `record_type`), a `name`, and `fields`. Each field
 definition has a `key` (its identifier), `label` (display name), `type`,
 `required`, `options` (for select types), and `default`.
+
+**Request example**
+
+```ts
+interface FieldDefinition {
+  key: string;
+  label: string;
+  type: string;
+  required?: boolean;
+  options?: string[];
+  default?: unknown;
+}
+
+interface RecordTypeDef {
+  id: string;
+  name: string;
+  fields: FieldDefinition[];
+}
+
+const response = await hass.connection.sendMessagePromise<{
+  record_types: RecordTypeDef[];
+}>({
+  type: "custom_metrics/list_record_types",
+});
+
+// ⤵ response JSON — `response` is the parsed payload shown below
+const bp = response.record_types.find((rt) => rt.id === "blood_pressure");
+bp?.fields.forEach((f) => console.log(f.key, f.label, f.type));
+```
+
+**Response example**
 
 ```json
 {
@@ -37,7 +86,32 @@ Params:
 - `filter` — optional (see [Filtering](Dashboard-card#filtering))
 
 Returns records wrapped as `{"records": [...]}`, where each record has the shape
-`{"id": ..., "timestamp": ..., ...your fields}`:
+`{"id": ..., "timestamp": ..., ...your fields}`.
+
+**Request example**
+
+```ts
+interface MetricRecord {
+  id: number;
+  timestamp: string; // ISO 8601
+  [field: string]: unknown; // your configured fields
+}
+
+const { records } = await hass.connection.sendMessagePromise<{
+  records: MetricRecord[];
+}>({
+  type: "custom_metrics/list_records",
+  record_type: "blood_pressure",
+  limit: 20,
+  // start: "2024-06-01T00:00:00Z",
+  // end: "2024-06-30T23:59:59Z",
+});
+
+// ⤵ response JSON — `records` is the parsed array shown below
+records.forEach((r) => console.log(r.timestamp, r.systolic));
+```
+
+**Response example**
 
 ```json
 {
@@ -50,11 +124,61 @@ Returns records wrapped as `{"records": [...]}`, where each record has the shape
 ### `custom_metrics/add_record`
 
 Params: `record_type`, `fields`, optional `timestamp`. Same validation as the
-`add_record` service.
+`add_record` service. Returns the newly stored record wrapped as
+`{"record": {...}}`.
+
+**Request example**
+
+```ts
+const { record } = await hass.connection.sendMessagePromise<{
+  record: { id: number; timestamp: string; [field: string]: unknown };
+}>({
+  type: "custom_metrics/add_record",
+  record_type: "blood_pressure",
+  fields: { systolic: 120, diastolic: 80, pulse: 65 },
+  // timestamp: "2024-06-01T08:30:00Z", // optional; defaults to now
+});
+
+// ⤵ response JSON — `record` is the stored record shown below
+console.log("stored id", record.id);
+```
+
+**Response example**
+
+```json
+{
+  "record": {
+    "id": 42,
+    "timestamp": "2024-06-01T08:30:00Z",
+    "systolic": 120,
+    "diastolic": 80,
+    "pulse": 65
+  }
+}
+```
 
 ### `custom_metrics/delete_record`
 
-Params: `record_type`, `record_id`.
+Params: `record_type`, `record_id`. Returns `{"deleted": true}` on success.
+
+**Request example**
+
+```ts
+const { deleted } = await hass.connection.sendMessagePromise<{ deleted: boolean }>({
+  type: "custom_metrics/delete_record",
+  record_type: "blood_pressure",
+  record_id: 42,
+});
+
+// ⤵ response JSON — `deleted` is the parsed flag shown below
+if (deleted) console.log("record removed");
+```
+
+**Response example**
+
+```json
+{ "deleted": true }
+```
 
 ### `custom_metrics/aggregate_records`
 
@@ -88,10 +212,41 @@ Params:
 - `format` — optional: `table` (default) or `apexcharts`. `apexcharts` requires
   a `bucket` and/or `group_by`.
 
-Results are sparse, ascending, and gap-omitted. The exact shape depends on which
-params you combine.
+Results are sparse, ascending, and gap-omitted. The top-level key and row shape
+depend on which params you combine (see the response examples).
 
-**`format: table` (single `op`/`field`):**
+**Request example**
+
+```ts
+interface AggregateBucketRow {
+  start: string; // UTC ISO bucket start
+  value: number | null;
+  count: number;
+}
+
+const { buckets } = await hass.connection.sendMessagePromise<{
+  buckets: AggregateBucketRow[];
+}>({
+  type: "custom_metrics/aggregate_records",
+  record_type: "blood_pressure",
+  op: "avg",
+  field: "systolic",
+  bucket: "day",
+  start: "2024-06-01T00:00:00Z",
+  end: "2024-06-30T23:59:59Z",
+  // format: "apexcharts",  // switches the response shape (see below)
+  // group_by: "tag",       // adds a categorical axis → `group` on each row
+  // cumulative: true,       // running values across buckets
+  // metrics: [{ op: "avg", field: "systolic" }, { op: "max", field: "systolic" }],
+});
+
+// ⤵ response JSON — for this table + single-metric + bucket request it is `{ buckets }`
+buckets.forEach((b) => console.log(b.start, b.value));
+```
+
+**Response examples**
+
+`format: table` (single `op`/`field`):
 
 ```json
 {"buckets": [{"start": "<UTC ISO>", "value": <number>, "count": <n>}]}                      // bucket only
@@ -100,14 +255,14 @@ params you combine.
 {"value": <number>, "count": <n>}                                                           // no bucket or group_by
 ```
 
-**`format: table` (multi-metric `metrics`):**
+`format: table` (multi-metric `metrics`):
 
 ```json
 {"buckets": [{"start": "<UTC ISO>", "values": {"<name>": <number>}, "counts": {"<name>": <n>}}]}  // bucket
 {"values": {"<name>": <number>}, "counts": {"<name>": <n>}}                                       // no bucket
 ```
 
-**`format: apexcharts`:**
+`format: apexcharts`:
 
 ```json
 {"series": [{"name": "<field label>", "data": [{"x": <epoch ms>, "y": <number>}]}]}   // bucket (one series per metric, or per group with group_by)
@@ -131,6 +286,26 @@ Params:
 `first` / `last` are the values on the chronologically earliest / latest
 matching records (either may be `null` if that edge record has no value for the
 field). `count` counts non-null values.
+
+**Request example**
+
+```ts
+type FieldStat = "first" | "last" | "min" | "max" | "sum" | "avg" | "count";
+
+const { stats } = await hass.connection.sendMessagePromise<{
+  stats: Partial<Record<FieldStat, number | null>>;
+}>({
+  type: "custom_metrics/get_field_stats",
+  record_type: "blood_pressure",
+  field: "systolic",
+  // stats: ["min", "max", "avg"], // omit for all
+});
+
+// ⤵ response JSON — `stats` is the parsed object shown below
+console.log(`avg ${stats.avg} over ${stats.count} readings`);
+```
+
+**Response example**
 
 ```json
 {
@@ -160,6 +335,35 @@ Params:
 Returns the bins plus the resolved bounds and width. A constant-value data set
 yields a single bin.
 
+**Request example**
+
+```ts
+interface HistogramBin {
+  range_start: number;
+  range_end: number;
+  count: number;
+}
+
+const { bins, min, max, bin_width } = await hass.connection.sendMessagePromise<{
+  bins: HistogramBin[];
+  min: number | null;
+  max: number | null;
+  bin_width: number | null;
+}>({
+  type: "custom_metrics/histogram_records",
+  record_type: "blood_pressure",
+  field: "systolic",
+  bin_count: 4,
+  // bin_width: 5, // mutually exclusive with bin_count
+  // min: 110, max: 130,
+});
+
+// ⤵ response JSON — `bins` + resolved `min`/`max`/`bin_width`, shown below
+bins.forEach((b) => console.log(`${b.range_start}-${b.range_end}: ${b.count}`));
+```
+
+**Response example**
+
 ```json
 {
   "bins": [
@@ -187,9 +391,34 @@ Params:
 - `previous` — optional `{ "start": <ISO>, "end": <ISO> }`. When omitted, the
   immediately preceding equal-length period is used (adjacent, not overlapping).
 
-`delta_pct` is `null` when the previous value is zero or unavailable.
+`delta_pct` is `null` when the previous value is zero or unavailable. The
+response shape depends on whether `group_by` is set (see the response examples).
 
-**Ungrouped:**
+**Request example**
+
+```ts
+const result = await hass.connection.sendMessagePromise<{
+  current: { value: number | null; count: number };
+  previous: { value: number | null; count: number };
+  delta: number | null;
+  delta_pct: number | null;
+}>({
+  type: "custom_metrics/compare_periods",
+  record_type: "blood_pressure",
+  op: "avg",
+  field: "systolic",
+  current: { start: "2024-06-01T00:00:00Z", end: "2024-06-30T23:59:59Z" },
+  // previous: { start: "...", end: "..." }, // omit to auto-derive the preceding period
+  // group_by: "tag", // switches to the grouped shape (see below)
+});
+
+// ⤵ response JSON — the ungrouped object shown below
+console.log(`${result.delta_pct?.toFixed(1)}% vs previous period`);
+```
+
+**Response examples**
+
+Ungrouped:
 
 ```json
 {
@@ -200,7 +429,7 @@ Params:
 }
 ```
 
-**Grouped (`group_by`)** — every group appearing in either period is included;
+Grouped (`group_by`) — every group appearing in either period is included;
 groups missing from one period get a `null` value and a `count` of `0`:
 
 ```json
