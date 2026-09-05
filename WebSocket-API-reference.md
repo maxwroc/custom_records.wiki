@@ -442,10 +442,50 @@ groups missing from one period get a `null` value and a `count` of `0`:
 
 ## Image fields
 
-An `image`-type field's value in `list_records` / `add_record` responses is a
-small object (e.g. `{"f": "<generated-filename>"}`), not the raw file. To
-resolve it to something displayable, browse:
+**On write** (`add_record`), an `image`-type field takes a **source file path**
+inside an allow-listed root (the HA config dir, i.e. `/config`). The integration
+copies that file into its own managed storage:
 
+```ts
+await hass.connection.sendMessagePromise({
+  type: "custom_metrics/add_record",
+  record_type: "xray",
+  fields: { scan: "/config/www/xray-2024-06-01.jpg" },
+});
 ```
-media-source://custom_metrics/<record_type>/<record_id>/<field_key>
+
+**On read** (`list_records` / `add_record` responses), the same field comes back
+as a small object holding a ready-to-use, deterministic `media_source` link —
+never the raw file, and no longer a `{"f": ...}` filename object:
+
+```json
+{ "media_source": "media-source://custom_metrics/<record_type>/<record_id>/<field_key>" }
+```
+
+The link is generated at response time from the record/field identifiers, so it
+always stays in sync. It is **unsigned**, so resolve it through the core
+`media_source/resolve_media` command to get a signed URL you can put in an
+`<img>` tag:
+
+```ts
+interface ImageFieldValue {
+  media_source: string; // media-source://custom_metrics/...
+}
+
+const { records } = await hass.connection.sendMessagePromise<{
+  records: Array<{ id: number; scan?: ImageFieldValue }>;
+}>({
+  type: "custom_metrics/list_records",
+  record_type: "xray",
+});
+
+const rec = records[0];
+if (rec.scan) {
+  // ⤵ the field value is `{ media_source: "..." }` — resolve it to a real URL
+  const { url } = await hass.callWS<{ url: string }>({
+    type: "media_source/resolve_media",
+    media_content_id: rec.scan.media_source,
+  });
+  // <img src={url} /> — signed and short-lived
+}
 ```
