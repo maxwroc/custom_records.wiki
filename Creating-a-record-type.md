@@ -21,8 +21,9 @@ On the Custom Metrics Recorder card (Settings → Devices & Services), click
 Select-type fields (`single_select` / `multi_select`) let you type a
 comma-separated list of options.
 
-The `image` type stores a **filesystem path** to an already-saved image; the
-integration copies it into its own managed storage (it does not decode or
+For an `image` field, upload a file from the dashboard card or provide a
+**filesystem path** to an already-saved image on the Home Assistant server.
+The integration copies it into its own managed storage (it does not decode or
 validate the image contents). See
 [Adding a record](Adding-a-record#from-automations) for the
 doorbell-snapshot example.
@@ -35,17 +36,21 @@ with its own **Configure** / **Rename** / **Delete** actions — no separate
 
 - **Rename** — change the display name (its key stays the same).
 - **Configure** — manage fields (add optional fields, edit a field's label,
-  append new options to an existing `single_select` / `multi_select` field),
+  add, remove, rename, or reorder `single_select` / `multi_select` options),
   set its retention period / maximum record count, and export/import its data
   as CSV (see [importing and exporting data](Importing-and-exporting-CSV-data)).
 
 ### What can't change
 
 A record type's and its fields' underlying **keys**, **types**, and
-**requiredness** are fixed once created and cannot be changed or removed —
-existing select options can only be added to, never removed — because
+**requiredness** are fixed once created and cannot be changed or removed because
 automations, dashboard cards, and already-stored data all reference them by
 key.
+
+Select options are editable, but removing or renaming an option does **not**
+rewrite existing records: historical values remain as recorded. Removed options
+are also removed from configured defaults. Update cards and automations that
+refer to old option values as needed.
 
 Record type keys use lowercase letters, numbers, and single underscores (for
 example, `blood_pressure`).
@@ -59,10 +64,11 @@ frequently via automations, you can optionally set, per record type:
 - a **maximum record count**.
 
 Configured retention, maximum-count, and warning-threshold values must be
-positive whole numbers. If a record type's stored count grows past a
-configurable warning threshold (5,000 by default), Home Assistant raises a
-**Repairs** entry suggesting you configure one of the above — it clears
-automatically once the count drops back down.
+positive whole numbers. The record-count warning is **disabled by default**.
+If you configure a warning threshold, Home Assistant raises a **Repairs** entry
+when the stored count reaches or exceeds it, suggesting you configure one of
+the above limits. It clears automatically when the count drops below the
+threshold.
 
 Records are stored transactionally in an integration-owned SQLite database. If
 its configured tables are missing or incompatible, Custom Metrics stops loading

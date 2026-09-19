@@ -15,7 +15,10 @@ custom_components/custom_metrics/   # the integration
   websocket_api.py       # WebSocket commands (see WebSocket API reference)
   backup.py              # HA backup pause/close/reopen hooks
   csv_transfer.py        # CSV export/import
-  media_source.py, media_store.py, media_view.py  # image field handling
+  media_source.py         # media-source browsing and resolution
+  media_store.py          # image storage, uploads + authenticated media HTTP view
+  record_view.py          # public record serialization, incl. media_source URIs
+  export_view.py          # CSV download HTTP view
   frontend.py            # serves + registers the bundled card
   www/custom-metrics-card.js   # the Lovelace card (plain JS, no build)
 config/                  # HA config used by the dev instance
@@ -75,6 +78,12 @@ pytest                       # whole suite
 pytest tests/test_store.py   # a single module
 ```
 
+For changes **only** to the bundled card under `www/`, do not run pytest or
+ruff: neither checks the JavaScript. There is no JS build step, test suite, or
+linter in this repo. Check editor diagnostics and exercise the affected card
+behavior in Home Assistant instead. If Python files also change, run the
+relevant Python checks.
+
 ## Linting
 
 `ruff` handles both formatting and linting:
@@ -89,5 +98,5 @@ ruff check . --fix
 ## Contributing
 
 See [`CONTRIBUTING.md`](https://github.com/maxwroc/custom_metrics/blob/main/CONTRIBUTING.md).
-In short: fork, branch from `main`, update docs for any user-facing change, make
-sure `scripts/lint` passes, test your change, and open a pull request.
+In short: fork, branch from `main`, update docs for any user-facing change,
+follow the validation guidance above, and open a pull request.

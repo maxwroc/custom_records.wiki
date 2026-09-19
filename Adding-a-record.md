@@ -15,6 +15,10 @@ Add the [dashboard card](Dashboard-card) for a record type. Its **Add record**
 button opens a popup form. Required fields are marked with `*`, configured
 defaults are pre-filled, and Enter submits the form.
 
+For an image field, upload a file from your browser (the default) or switch to
+entering a file path on the Home Assistant server. You do not need to copy a
+browser-uploaded image into `/config` yourself.
+
 ## Manually, via Developer Tools
 
 Developer Tools → Actions → call `custom_metrics.add_record`:

@@ -27,11 +27,12 @@ connection, e.g.:
 
 ```js
 // list records for a record type
-const records = await hass.connection.sendMessagePromise({
+const { records } = await hass.connection.sendMessagePromise({
   type: "custom_metrics/list_records",
   record_type: "blood_pressure",
   limit: 20,
 });
+records.forEach((record) => console.log(record.id, record.timestamp));
 
 // add a record
 await hass.connection.sendMessagePromise({
@@ -40,6 +41,11 @@ await hass.connection.sendMessagePromise({
   fields: { systolic: 120, diastolic: 80, pulse: 65 },
 });
 ```
+
+Record IDs are strings. Image fields accept either a server-side source path
+or an uploaded `file_id` when adding a record; returned image fields expose a
+`media_source` URI. See the [image examples](WebSocket-API-reference#image-fields)
+for browser upload, response handling, and resolving a displayable URL.
 
 ## Staying in sync
 

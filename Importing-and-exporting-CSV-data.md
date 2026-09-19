@@ -17,7 +17,7 @@ Each record type's **Configure** menu has **Export data** and **Import data**
 actions:
 
 - **Export data** builds a download link for a CSV file of that record type's
-  records. Tick **Include internal record ID** for a full backup (safe to
+  records. Tick **Include internal record ID** for a record-data backup (safe to
   re-import later — rows with an ID that already exists are skipped, not
   duplicated); untick it for a "data only" export (drops the ID, keeps the
   timestamp) suited to viewing/analyzing the data elsewhere, such as a
@@ -27,6 +27,15 @@ actions:
   no ID whose timestamp and data exactly match an existing record (so
   re-importing a "data only" export doesn't create duplicates); malformed rows
   are reported and skipped without blocking the rest of the file.
+
+## Image fields in CSV
+
+An image cell contains only its stored filename (for example, `abc123.jpg`),
+not the image bytes, the original source path, or a `media_source` object.
+Import restores that filename reference; it does not copy or upload the image
+or check that the file exists. CSV alone is therefore **not a complete backup
+or transfer of images**: the corresponding managed image files must also be
+available on the destination.
 
 ## From automations (services)
 

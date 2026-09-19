@@ -23,6 +23,43 @@ anything under Settings → Dashboards → Resources.
 | `columns` | *(none, all fields)* | Only show these table columns, in this order — see [Choosing which columns to show](#choosing-which-columns-to-show) below. |
 | `show_add_record` | `true` | Show the "Add record" button (which opens the add-record popup). |
 | `show_actions` | `true` | Show a per-row actions menu (⋮) with Delete, which asks for confirmation before removing the record. |
+| `image_header_field` | `timestamp` | Image preview dialog title: the formatted record timestamp, or a non-image field key shown as `Label: value`. |
+| `image_overlay_fields` | `[]` | Ordered list of `{field, label?}` objects for non-image fields to display over the preview. Labels default to the configured field labels. |
+
+## Images
+
+In the **Add record** dialog, image fields default to uploading a file from your
+browser. Use the mode-switch icon in the image control to enter a file path on
+the Home Assistant server instead. The control shows a preview thumbnail and
+lets you clear the selected image.
+Browser uploads support `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, and `.bmp`
+files up to **10 MiB** each. Automations can continue to supply a source path.
+
+Click an image in the table, or focus it and press Enter or Space, to open a
+themed Home Assistant preview dialog. The image keeps its aspect ratio and
+fits the available space without upscaling. By default, the header is the
+record's timestamp formatted using Home Assistant's locale preferences.
+Use a non-image field for a different header and select fields to display as
+overlays:
+
+```yaml
+type: custom:custom-metrics-card
+record_type: doorbell_visits
+image_header_field: visitor
+image_overlay_fields:
+  - field: people_count
+    label: People
+  - field: notes
+```
+
+Here `visitor`, `people_count`, and `notes` are keys of fields in the record type.
+Header and overlay field keys must exist and must not refer to image fields;
+`timestamp` is also available as the special default header choice. Invalid
+configuration is rejected.
+Empty overlay values are hidden; `0` and `false` are still displayed. Overlay
+text stays on one line and is truncated with an ellipsis if needed. Both image
+options are also available in the visual card editor, including controls to
+label, reorder, and remove overlay fields.
 
 ## Read-only example
 

@@ -7,12 +7,18 @@ Every request is a Home Assistant WebSocket message sent with
 TypeScript snippets below highlight where that JSON arrives — look for the
 `// ⤵ response JSON` marker.
 
+Examples assume the card has Home Assistant's `hass` object. The client manages
+the WebSocket message ID and unwraps the result envelope: do not call
+`JSON.parse` or read `response.result`. Record IDs are UUID **strings**, not
+numbers. Example record types and field keys must exist in your configuration.
+
 ## Contents
 
 - [`custom_metrics/list_record_types`](#custom_metricslist_record_types)
 - [`custom_metrics/list_records`](#custom_metricslist_records)
 - [`custom_metrics/add_record`](#custom_metricsadd_record)
 - [`custom_metrics/delete_record`](#custom_metricsdelete_record)
+- [`custom_metrics/validate_image_path`](#custom_metricsvalidate_image_path)
 - [`custom_metrics/aggregate_records`](#custom_metricsaggregate_records)
 - [`custom_metrics/get_field_stats`](#custom_metricsget_field_stats)
 - [`custom_metrics/histogram_records`](#custom_metricshistogram_records)
@@ -92,7 +98,7 @@ Returns records wrapped as `{"records": [...]}`, where each record has the shape
 
 ```ts
 interface MetricRecord {
-  id: number;
+  id: string;
   timestamp: string; // ISO 8601
   [field: string]: unknown; // your configured fields
 }
@@ -116,7 +122,7 @@ records.forEach((r) => console.log(r.timestamp, r.systolic));
 ```json
 {
   "records": [
-    { "id": 1, "timestamp": "2024-06-01T00:00:00Z", "systolic": 120 }
+    { "id": "b4529947-faa9-46e7-b115-d2a60c55ef3c", "timestamp": "2024-06-01T00:00:00Z", "systolic": 120 }
   ]
 }
 ```
@@ -127,16 +133,20 @@ Params: `record_type`, `fields`, optional `timestamp`. Same validation as the
 `add_record` service. Returns the newly stored record wrapped as
 `{"record": {...}}`.
 
+Image fields accept a server-side source path or `{"file_id": "..."}` from a
+browser upload; see [Image fields](#image-fields). The response contains the
+image's `media_source` URI, not the input path or upload ID.
+
 **Request example**
 
 ```ts
 const { record } = await hass.connection.sendMessagePromise<{
-  record: { id: number; timestamp: string; [field: string]: unknown };
+  record: { id: string; timestamp: string; [field: string]: unknown };
 }>({
   type: "custom_metrics/add_record",
   record_type: "blood_pressure",
   fields: { systolic: 120, diastolic: 80, pulse: 65 },
-  // timestamp: "2024-06-01T08:30:00Z", // optional; defaults to now
+  timestamp: "2024-06-01T08:30:00Z", // optional; defaults to now
 });
 
 // ⤵ response JSON — `record` is the stored record shown below
@@ -148,7 +158,7 @@ console.log("stored id", record.id);
 ```json
 {
   "record": {
-    "id": 42,
+    "id": "b4529947-faa9-46e7-b115-d2a60c55ef3c",
     "timestamp": "2024-06-01T08:30:00Z",
     "systolic": 120,
     "diastolic": 80,
@@ -159,7 +169,8 @@ console.log("stored id", record.id);
 
 ### `custom_metrics/delete_record`
 
-Params: `record_type`, `record_id`. Returns `{"deleted": true}` on success.
+Params: `record_type`, `record_id` (a string ID from a returned record).
+Returns `{"deleted": true}` on success.
 
 **Request example**
 
@@ -167,7 +178,7 @@ Params: `record_type`, `record_id`. Returns `{"deleted": true}` on success.
 const { deleted } = await hass.connection.sendMessagePromise<{ deleted: boolean }>({
   type: "custom_metrics/delete_record",
   record_type: "blood_pressure",
-  record_id: 42,
+  record_id: "b4529947-faa9-46e7-b115-d2a60c55ef3c",
 });
 
 // ⤵ response JSON — `deleted` is the parsed flag shown below
@@ -178,6 +189,37 @@ if (deleted) console.log("record removed");
 
 ```json
 { "deleted": true }
+```
+
+### `custom_metrics/validate_image_path`
+
+Checks a source path on the Home Assistant server before adding an image.
+Param: `path` (required string). This validates a server-side file, not a file
+on the browser's device.
+
+**Request example**
+
+```ts
+const result = await hass.connection.sendMessagePromise<{
+  valid: boolean;
+  error: string | null;
+}>({
+  type: "custom_metrics/validate_image_path",
+  path: "/config/www/xray.jpg",
+});
+
+// Response JSON arrives here; invalid paths carry an error message.
+if (result.valid) {
+  console.log("Image path is valid");
+} else {
+  console.error(result.error);
+}
+```
+
+**Response example**
+
+```json
+{ "valid": true, "error": null }
 ```
 
 ### `custom_metrics/aggregate_records`
@@ -234,10 +276,7 @@ const { buckets } = await hass.connection.sendMessagePromise<{
   bucket: "day",
   start: "2024-06-01T00:00:00Z",
   end: "2024-06-30T23:59:59Z",
-  // format: "apexcharts",  // switches the response shape (see below)
-  // group_by: "tag",       // adds a categorical axis → `group` on each row
-  // cumulative: true,       // running values across buckets
-  // metrics: [{ op: "avg", field: "systolic" }, { op: "max", field: "systolic" }],
+  format: "table",
 });
 
 // ⤵ response JSON — for this table + single-metric + bucket request it is `{ buckets }`
@@ -246,28 +285,62 @@ buckets.forEach((b) => console.log(b.start, b.value));
 
 **Response examples**
 
-`format: table` (single `op`/`field`):
+`format: table`, single `op`/`field`, bucket only (the request above):
 
 ```json
-{"buckets": [{"start": "<UTC ISO>", "value": <number>, "count": <n>}]}                      // bucket only
-{"buckets": [{"start": "<UTC ISO>", "group": <value>, "value": <number>, "count": <n>}]}    // bucket + group_by
-{"groups":  [{"group": <value>, "value": <number>, "count": <n>}]}                          // group_by only
-{"value": <number>, "count": <n>}                                                           // no bucket or group_by
+{"buckets": [{"start": "2024-06-01T00:00:00+00:00", "value": 120, "count": 2}]}
 ```
 
-`format: table` (multi-metric `metrics`):
+With `group_by: "category"` as well as a bucket:
 
 ```json
-{"buckets": [{"start": "<UTC ISO>", "values": {"<name>": <number>}, "counts": {"<name>": <n>}}]}  // bucket
-{"values": {"<name>": <number>}, "counts": {"<name>": <n>}}                                       // no bucket
+{"buckets": [{"start": "2024-06-01T00:00:00+00:00", "group": "morning", "value": 120, "count": 2}]}
 ```
 
-`format: apexcharts`:
+With `group_by` only (omit `bucket`):
 
 ```json
-{"series": [{"name": "<field label>", "data": [{"x": <epoch ms>, "y": <number>}]}]}   // bucket (one series per metric, or per group with group_by)
-{"labels": [<group>, ...], "series": [<number>, ...]}                                 // group_by only (categorical, pie/bar friendly)
+{"groups": [{"group": "morning", "value": 120, "count": 2}]}
 ```
+
+Without either `bucket` or `group_by`:
+
+```json
+{"value": 120, "count": 2}
+```
+
+For multiple metrics, **replace** `op` and `field` with
+`metrics: [{op: "avg", field: "systolic", name: "average"}, {op: "count"}]`.
+With a bucket, the response is:
+
+```json
+{"buckets": [{"start": "2024-06-01T00:00:00+00:00", "values": {"average": 120, "count_count": 2}, "counts": {"average": 2, "count_count": 2}}]}
+```
+
+Without a bucket:
+
+```json
+{"values": {"average": 120, "count_count": 2}, "counts": {"average": 2, "count_count": 2}}
+```
+
+With `format: "apexcharts"` and a bucket, `x` is the UTC bucket start in
+milliseconds since the Unix epoch. A single metric uses its field label as the
+series name (`Count` for `count`); multiple metrics use their metric names, and
+grouped requests produce one series per group:
+
+```json
+{"series": [{"name": "Systolic", "data": [{"x": 1717200000000, "y": 120}]}]}
+```
+
+With `format: "apexcharts"` and `group_by` only:
+
+```json
+{"labels": ["morning"], "series": [120]}
+```
+
+Changing these request options also changes the response type: use `groups`,
+`values`/`counts`, or `series`/`labels` as shown rather than always destructuring
+`buckets`.
 
 ### `custom_metrics/get_field_stats`
 
@@ -354,8 +427,8 @@ const { bins, min, max, bin_width } = await hass.connection.sendMessagePromise<{
   record_type: "blood_pressure",
   field: "systolic",
   bin_count: 4,
-  // bin_width: 5, // mutually exclusive with bin_count
-  // min: 110, max: 130,
+  min: 110,
+  max: 130,
 });
 
 // ⤵ response JSON — `bins` + resolved `min`/`max`/`bin_width`, shown below
@@ -368,7 +441,9 @@ bins.forEach((b) => console.log(`${b.range_start}-${b.range_end}: ${b.count}`));
 {
   "bins": [
     { "range_start": 110, "range_end": 115, "count": 4 },
-    { "range_start": 115, "range_end": 120, "count": 11 }
+    { "range_start": 115, "range_end": 120, "count": 11 },
+    { "range_start": 120, "range_end": 125, "count": 9 },
+    { "range_start": 125, "range_end": 130, "count": 6 }
   ],
   "min": 110,
   "max": 130,
@@ -408,12 +483,12 @@ const result = await hass.connection.sendMessagePromise<{
   op: "avg",
   field: "systolic",
   current: { start: "2024-06-01T00:00:00Z", end: "2024-06-30T23:59:59Z" },
-  // previous: { start: "...", end: "..." }, // omit to auto-derive the preceding period
-  // group_by: "tag", // switches to the grouped shape (see below)
 });
 
 // ⤵ response JSON — the ungrouped object shown below
-console.log(`${result.delta_pct?.toFixed(1)}% vs previous period`);
+console.log(result.delta_pct === null
+  ? "Percentage change unavailable"
+  : `${result.delta_pct.toFixed(1)}% vs previous period`);
 ```
 
 **Response examples**
@@ -422,10 +497,10 @@ Ungrouped:
 
 ```json
 {
-  "current":  { "value": <number>, "count": <n> },
-  "previous": { "value": <number>, "count": <n> },
-  "delta": <number>,
-  "delta_pct": <number>
+  "current":  { "value": 120, "count": 20 },
+  "previous": { "value": 100, "count": 18 },
+  "delta": 20,
+  "delta_pct": 20
 }
 ```
 
@@ -434,58 +509,175 @@ groups missing from one period get a `null` value and a `count` of `0`:
 
 ```json
 {
-  "current":  [{ "group": <value>, "value": <number>, "count": <n> }],
-  "previous": [{ "group": <value>, "value": <number>, "count": <n> }],
-  "deltas":   [{ "group": <value>, "delta": <number>, "delta_pct": <number> }]
+  "current":  [{ "group": "morning", "value": 120, "count": 20 }],
+  "previous": [{ "group": "morning", "value": 100, "count": 18 }],
+  "deltas":   [{ "group": "morning", "delta": 20, "delta_pct": 20 }]
 }
 ```
+
+With `group_by`, type `current` and `previous` as arrays of
+`{group, value, count}`, and read changes from the `deltas` array rather than
+the ungrouped `delta` and `delta_pct` properties.
 
 ## Image fields
 
-**On write** (`add_record`), an `image`-type field takes a **source file path**
-inside an allow-listed root (the HA config dir, i.e. `/config`). The integration
-copies that file into its own managed storage:
+**On write** (`add_record`), an `image`-type field accepts either a source file
+path on the Home Assistant server or `{"file_id": "..."}` from a browser upload.
+The integration copies the image into its own managed storage. These are input
+values, not the image objects returned by record APIs.
+
+### Adding an image from a server path
+
+The source must be inside the Home Assistant config directory (typically
+`/config`). A path on the browser's device will not work here.
+
+**Request example**
 
 ```ts
-await hass.connection.sendMessagePromise({
+const { record } = await hass.connection.sendMessagePromise<{
+  record: { id: string; timestamp: string; scan: { media_source: string } };
+}>({
   type: "custom_metrics/add_record",
   record_type: "xray",
   fields: { scan: "/config/www/xray-2024-06-01.jpg" },
+  timestamp: "2024-06-01T08:30:00Z",
 });
+
+// Response JSON: the input path has become a media_source reference.
+console.log(record.id, record.scan.media_source);
 ```
 
-**On read** (`list_records` / `add_record` responses), the same field comes back
-as a small object holding a ready-to-use, deterministic `media_source` link —
-never the raw file, and no longer a `{"f": ...}` filename object:
+**Response example**
 
 ```json
-{ "media_source": "media-source://custom_metrics/<record_type>/<record_id>/<field_key>" }
+{
+  "record": {
+    "id": "b4529947-faa9-46e7-b115-d2a60c55ef3c",
+    "timestamp": "2024-06-01T08:30:00Z",
+    "scan": {
+      "media_source": "media-source://custom_metrics/xray/b4529947-faa9-46e7-b115-d2a60c55ef3c/scan"
+    }
+  }
+}
 ```
 
-The link is generated at response time from the record/field identifiers, so it
-always stays in sync. It is **unsigned**, so resolve it through the core
-`media_source/resolve_media` command to get a signed URL you can put in an
-`<img>` tag:
+### Adding an image from the browser
+
+Use a file input with
+`accept=".jpg,.jpeg,.png,.gif,.webp,.bmp"`. At form submission, upload the selected
+`File` to Home Assistant's HTTP `/api/file_upload` endpoint, then pass the
+returned `file_id` to `custom_metrics/add_record`. This is a two-step request:
+the upload response is parsed with `.json()`, whereas the WebSocket response
+is already parsed.
+
+The bundled card limits each selected file to **10 MiB**; the example uses the
+same limit. The server validates the filename extension, not the image contents.
+An upload ID is temporary and consumed when processed: do not save it as an
+image reference or reuse it for multiple records. If saving fails after the
+upload has been consumed, upload the file again before retrying. Unknown or
+expired upload IDs and rejected images can produce an `invalid_image` error.
+
+**Request example**
+
+Call this function with the selected `File` when the user submits the form.
+Handle rejected promises in the card's submission handler and display the
+error to the user.
+
+```ts
+async function addImageRecord(file: File) {
+  if (!/\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(file.name)) {
+    throw new Error("Choose a supported image file");
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error("Choose an image no larger than 10 MiB");
+  }
+
+  const body = new FormData();
+  body.append("file", file);
+  // HA supplies authentication; the browser sets the multipart boundary.
+  const uploadResponse = await hass.fetchWithAuth("/api/file_upload", {
+    method: "POST",
+    body,
+  });
+  if (!uploadResponse.ok) {
+    throw new Error(`Image upload failed (HTTP ${uploadResponse.status})`);
+  }
+
+  // HTTP response JSON arrives here.
+  const upload: { file_id?: unknown } = await uploadResponse.json();
+  if (typeof upload.file_id !== "string" || !upload.file_id) {
+    throw new Error("Image upload response did not contain a file_id");
+  }
+
+  const { record } = await hass.connection.sendMessagePromise<{
+    record: { id: string; timestamp: string; scan: { media_source: string } };
+  }>({
+    type: "custom_metrics/add_record",
+    record_type: "xray",
+    fields: { scan: { file_id: upload.file_id } },
+  });
+
+  // WebSocket response JSON: use media_source, not the temporary file_id.
+  console.log(record.id, record.scan.media_source);
+  return record;
+}
+```
+
+**Response examples**
+
+HTTP upload response:
+
+```json
+{ "file_id": "5411a3af88b64483a0ff347ef3f0a0ea" }
+```
+
+Subsequent `add_record` response (the same public shape as a server-path image):
+
+```json
+{
+  "record": {
+    "id": "b4529947-faa9-46e7-b115-d2a60c55ef3c",
+    "timestamp": "2024-06-01T08:30:00Z",
+    "scan": {
+      "media_source": "media-source://custom_metrics/xray/b4529947-faa9-46e7-b115-d2a60c55ef3c/scan"
+    }
+  }
+}
+```
+
+### Displaying a stored image
+
+**On read** (`list_records` / `add_record` responses), the same field comes back
+as an object containing a `media_source` URI, not the file bytes or its filename.
+Use the returned URI rather than constructing it from the record ID yourself.
+
+The URI is an identifier, not an HTTP image URL. Resolve it through Home
+Assistant's `media_source/resolve_media` command when displaying the image.
+The resolved URL is signed and short-lived; do not persist it as the image
+reference. Resolve the URI again when a fresh URL is needed.
 
 ```ts
 interface ImageFieldValue {
-  media_source: string; // media-source://custom_metrics/...
+  media_source: string;
 }
 
 const { records } = await hass.connection.sendMessagePromise<{
-  records: Array<{ id: number; scan?: ImageFieldValue }>;
+  records: Array<{ id: string; scan?: ImageFieldValue | null }>;
 }>({
   type: "custom_metrics/list_records",
   record_type: "xray",
 });
 
 const rec = records[0];
-if (rec.scan) {
-  // ⤵ the field value is `{ media_source: "..." }` — resolve it to a real URL
+if (rec?.scan) {
+  // Response JSON: scan contains the media_source identifier.
   const { url } = await hass.callWS<{ url: string }>({
     type: "media_source/resolve_media",
     media_content_id: rec.scan.media_source,
   });
-  // <img src={url} /> — signed and short-lived
+  const image = document.createElement("img");
+  image.src = hass.hassUrl(url);
+  image.alt = "X-ray";
+  // Append `image` to the card's DOM, or use its src in your render method.
 }
 ```
