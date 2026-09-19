@@ -1,4 +1,4 @@
-# Custom Metrics Recorder
+# Custom Records
 
 A Home Assistant custom integration for recording your own user-defined
 metrics — things Home Assistant doesn't track out of the box — and exposing
@@ -22,12 +22,12 @@ Example use cases:
 
 Home Assistant's native helpers and sensors are great for live automation, but
 they aren't built for keeping and managing a personal **log of readings** over
-the long term. Custom Metrics Recorder was created to solve exactly that:
+the long term. Custom Records was created to solve exactly that:
 
 - **Keep the exact values forever.** Home Assistant's full-resolution history is
   purged after a while (10 days by default), and its *long-term statistics* only
   retain **hourly aggregates** — min/max/mean per hour — so your individual
-  atomic readings are lost. Custom Metrics stores every record you add,
+  atomic readings are lost. Custom Records stores every record you add,
   unchanged and un-downsampled, for as long as you want.
 - **Log readings with a custom timestamp.** Record a measurement *as of when it
   actually happened* (backfill an older reading), not just "now" like a state
@@ -43,7 +43,7 @@ the long term. Custom Metrics Recorder was created to solve exactly that:
   several fields (e.g. systolic + diastolic + pulse) is a single atomic record,
   not a handful of unrelated helpers that are hard to keep together and manage.
 
-Custom Metrics Recorder gives you a proper little **multi-field, append-only
+Custom Records gives you a proper little **multi-field, append-only
 log per record type**: real timestamped rows, typed fields (numbers, text,
 booleans, dates, selects, even images), stored in an integration-owned SQLite
 database, all configured from the UI and available to automations, the

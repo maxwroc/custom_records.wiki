@@ -1,4 +1,4 @@
-- [Custom Metrics Recorder](Home)
+- [Custom Records](Home)
 - [Installation](Installation)
 
 **How-to**

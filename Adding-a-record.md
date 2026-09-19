@@ -2,7 +2,7 @@ Once you've [created a record type](Creating-a-record-type), you can add
 records to it in three ways: from the dashboard card, by hand from Developer
 Tools, or [from an automation](#from-automations).
 
-Records are added by calling the `custom_metrics.add_record` action, which
+Records are added by calling the `custom_records.add_record` action, which
 takes `record_type`, a `fields` map, and an optional `timestamp` (defaults to
 now — set it to log a reading as of when it actually happened). Field keys in
 `fields` are the record type's field keys. The same validation applies however
@@ -21,10 +21,10 @@ browser-uploaded image into `/config` yourself.
 
 ## Manually, via Developer Tools
 
-Developer Tools → Actions → call `custom_metrics.add_record`:
+Developer Tools → Actions → call `custom_records.add_record`:
 
 ```yaml
-action: custom_metrics.add_record
+action: custom_records.add_record
 data:
   record_type: blood_pressure
   fields:
@@ -38,7 +38,7 @@ Enable **Response data** to see the stored record (its generated `id` and
 
 ## From automations
 
-Any automation can log a record by calling the same `custom_metrics.add_record`
+Any automation can log a record by calling the same `custom_records.add_record`
 action.
 
 ### Example — log a weigh-in on sensor change
@@ -51,7 +51,7 @@ triggers:
   - trigger: state
     entity_id: sensor.smart_scale_weight
 actions:
-  - action: custom_metrics.add_record
+  - action: custom_records.add_record
     data:
       record_type: weight
       fields:
@@ -80,7 +80,7 @@ actions:
       entity_id: camera.doorbell
     data:
       filename: /config/www/doorbell_snapshot.jpg
-  - action: custom_metrics.add_record
+  - action: custom_records.add_record
     data:
       record_type: doorbell_visits
       fields:
@@ -89,11 +89,11 @@ actions:
 ```
 
 The `add_record` service is also exposed over the WebSocket API as
-`custom_metrics/add_record` — see the
+`custom_records/add_record` — see the
 [WebSocket API reference](WebSocket-API-reference).
 
 ## Deleting a record
 
 Delete individual records from the card's per-row actions menu (⋮ → Delete,
 behind a confirmation), or programmatically via the
-[`custom_metrics/delete_record`](WebSocket-API-reference) WebSocket command.
+[`custom_records/delete_record`](WebSocket-API-reference) WebSocket command.

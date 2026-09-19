@@ -1,7 +1,7 @@
 A **record type** is one kind of thing you log (e.g. "Blood Pressure"), made
 up of typed **fields** (e.g. `systolic`, `diastolic`, `pulse`).
 
-On the Custom Metrics Recorder card (Settings → Devices & Services), click
+On the Custom Records card (Settings → Devices & Services), click
 **Add record type**.
 
 ## Example — "Blood Pressure"
@@ -71,6 +71,6 @@ the above limits. It clears automatically when the count drops below the
 threshold.
 
 Records are stored transactionally in an integration-owned SQLite database. If
-its configured tables are missing or incompatible, Custom Metrics stops loading
+its configured tables are missing or incompatible, Custom Records stops loading
 instead of recreating them and raises a **Repairs** entry describing the
 potential data loss.

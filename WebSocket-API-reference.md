@@ -14,20 +14,20 @@ numbers. Example record types and field keys must exist in your configuration.
 
 ## Contents
 
-- [`custom_metrics/list_record_types`](#custom_metricslist_record_types)
-- [`custom_metrics/list_records`](#custom_metricslist_records)
-- [`custom_metrics/add_record`](#custom_metricsadd_record)
-- [`custom_metrics/delete_record`](#custom_metricsdelete_record)
-- [`custom_metrics/validate_image_path`](#custom_metricsvalidate_image_path)
-- [`custom_metrics/aggregate_records`](#custom_metricsaggregate_records)
-- [`custom_metrics/get_field_stats`](#custom_metricsget_field_stats)
-- [`custom_metrics/histogram_records`](#custom_metricshistogram_records)
-- [`custom_metrics/compare_periods`](#custom_metricscompare_periods)
+- [`custom_records/list_record_types`](#custom_recordslist_record_types)
+- [`custom_records/list_records`](#custom_recordslist_records)
+- [`custom_records/add_record`](#custom_recordsadd_record)
+- [`custom_records/delete_record`](#custom_recordsdelete_record)
+- [`custom_records/validate_image_path`](#custom_recordsvalidate_image_path)
+- [`custom_records/aggregate_records`](#custom_recordsaggregate_records)
+- [`custom_records/get_field_stats`](#custom_recordsget_field_stats)
+- [`custom_records/histogram_records`](#custom_recordshistogram_records)
+- [`custom_records/compare_periods`](#custom_recordscompare_periods)
 - [Image fields](#image-fields)
 
 ## Commands
 
-### `custom_metrics/list_record_types`
+### `custom_records/list_record_types`
 
 Returns the configured record types and their field definitions, wrapped as
 `{"record_types": [...]}`. Each record type has an `id` (its identifier, matched
@@ -56,7 +56,7 @@ interface RecordTypeDef {
 const response = await hass.connection.sendMessagePromise<{
   record_types: RecordTypeDef[];
 }>({
-  type: "custom_metrics/list_record_types",
+  type: "custom_records/list_record_types",
 });
 
 // ⤵ response JSON — `response` is the parsed payload shown below
@@ -81,7 +81,7 @@ bp?.fields.forEach((f) => console.log(f.key, f.label, f.type));
 }
 ```
 
-### `custom_metrics/list_records`
+### `custom_records/list_records`
 
 Params:
 
@@ -106,7 +106,7 @@ interface MetricRecord {
 const { records } = await hass.connection.sendMessagePromise<{
   records: MetricRecord[];
 }>({
-  type: "custom_metrics/list_records",
+  type: "custom_records/list_records",
   record_type: "blood_pressure",
   limit: 20,
   // start: "2024-06-01T00:00:00Z",
@@ -127,7 +127,7 @@ records.forEach((r) => console.log(r.timestamp, r.systolic));
 }
 ```
 
-### `custom_metrics/add_record`
+### `custom_records/add_record`
 
 Params: `record_type`, `fields`, optional `timestamp`. Same validation as the
 `add_record` service. Returns the newly stored record wrapped as
@@ -143,7 +143,7 @@ image's `media_source` URI, not the input path or upload ID.
 const { record } = await hass.connection.sendMessagePromise<{
   record: { id: string; timestamp: string; [field: string]: unknown };
 }>({
-  type: "custom_metrics/add_record",
+  type: "custom_records/add_record",
   record_type: "blood_pressure",
   fields: { systolic: 120, diastolic: 80, pulse: 65 },
   timestamp: "2024-06-01T08:30:00Z", // optional; defaults to now
@@ -167,7 +167,7 @@ console.log("stored id", record.id);
 }
 ```
 
-### `custom_metrics/delete_record`
+### `custom_records/delete_record`
 
 Params: `record_type`, `record_id` (a string ID from a returned record).
 Returns `{"deleted": true}` on success.
@@ -176,7 +176,7 @@ Returns `{"deleted": true}` on success.
 
 ```ts
 const { deleted } = await hass.connection.sendMessagePromise<{ deleted: boolean }>({
-  type: "custom_metrics/delete_record",
+  type: "custom_records/delete_record",
   record_type: "blood_pressure",
   record_id: "b4529947-faa9-46e7-b115-d2a60c55ef3c",
 });
@@ -191,7 +191,7 @@ if (deleted) console.log("record removed");
 { "deleted": true }
 ```
 
-### `custom_metrics/validate_image_path`
+### `custom_records/validate_image_path`
 
 Checks a source path on the Home Assistant server before adding an image.
 Param: `path` (required string). This validates a server-side file, not a file
@@ -204,7 +204,7 @@ const result = await hass.connection.sendMessagePromise<{
   valid: boolean;
   error: string | null;
 }>({
-  type: "custom_metrics/validate_image_path",
+  type: "custom_records/validate_image_path",
   path: "/config/www/xray.jpg",
 });
 
@@ -222,7 +222,7 @@ if (result.valid) {
 { "valid": true, "error": null }
 ```
 
-### `custom_metrics/aggregate_records`
+### `custom_records/aggregate_records`
 
 Params:
 
@@ -269,7 +269,7 @@ interface AggregateBucketRow {
 const { buckets } = await hass.connection.sendMessagePromise<{
   buckets: AggregateBucketRow[];
 }>({
-  type: "custom_metrics/aggregate_records",
+  type: "custom_records/aggregate_records",
   record_type: "blood_pressure",
   op: "avg",
   field: "systolic",
@@ -342,7 +342,7 @@ Changing these request options also changes the response type: use `groups`,
 `values`/`counts`, or `series`/`labels` as shown rather than always destructuring
 `buckets`.
 
-### `custom_metrics/get_field_stats`
+### `custom_records/get_field_stats`
 
 Returns summary statistics for a numeric field over an optional time range and
 filter.
@@ -368,7 +368,7 @@ type FieldStat = "first" | "last" | "min" | "max" | "sum" | "avg" | "count";
 const { stats } = await hass.connection.sendMessagePromise<{
   stats: Partial<Record<FieldStat, number | null>>;
 }>({
-  type: "custom_metrics/get_field_stats",
+  type: "custom_records/get_field_stats",
   record_type: "blood_pressure",
   field: "systolic",
   // stats: ["min", "max", "avg"], // omit for all
@@ -389,7 +389,7 @@ console.log(`avg ${stats.avg} over ${stats.count} readings`);
 }
 ```
 
-### `custom_metrics/histogram_records`
+### `custom_records/histogram_records`
 
 Builds a value-distribution histogram for a numeric field.
 
@@ -423,7 +423,7 @@ const { bins, min, max, bin_width } = await hass.connection.sendMessagePromise<{
   max: number | null;
   bin_width: number | null;
 }>({
-  type: "custom_metrics/histogram_records",
+  type: "custom_records/histogram_records",
   record_type: "blood_pressure",
   field: "systolic",
   bin_count: 4,
@@ -451,7 +451,7 @@ bins.forEach((b) => console.log(`${b.range_start}-${b.range_end}: ${b.count}`));
 }
 ```
 
-### `custom_metrics/compare_periods`
+### `custom_records/compare_periods`
 
 Compares one aggregate between a current and a previous period.
 
@@ -478,7 +478,7 @@ const result = await hass.connection.sendMessagePromise<{
   delta: number | null;
   delta_pct: number | null;
 }>({
-  type: "custom_metrics/compare_periods",
+  type: "custom_records/compare_periods",
   record_type: "blood_pressure",
   op: "avg",
   field: "systolic",
@@ -537,7 +537,7 @@ The source must be inside the Home Assistant config directory (typically
 const { record } = await hass.connection.sendMessagePromise<{
   record: { id: string; timestamp: string; scan: { media_source: string } };
 }>({
-  type: "custom_metrics/add_record",
+  type: "custom_records/add_record",
   record_type: "xray",
   fields: { scan: "/config/www/xray-2024-06-01.jpg" },
   timestamp: "2024-06-01T08:30:00Z",
@@ -555,7 +555,7 @@ console.log(record.id, record.scan.media_source);
     "id": "b4529947-faa9-46e7-b115-d2a60c55ef3c",
     "timestamp": "2024-06-01T08:30:00Z",
     "scan": {
-      "media_source": "media-source://custom_metrics/xray/b4529947-faa9-46e7-b115-d2a60c55ef3c/scan"
+      "media_source": "media-source://custom_records/xray/b4529947-faa9-46e7-b115-d2a60c55ef3c/scan"
     }
   }
 }
@@ -566,7 +566,7 @@ console.log(record.id, record.scan.media_source);
 Use a file input with
 `accept=".jpg,.jpeg,.png,.gif,.webp,.bmp"`. At form submission, upload the selected
 `File` to Home Assistant's HTTP `/api/file_upload` endpoint, then pass the
-returned `file_id` to `custom_metrics/add_record`. This is a two-step request:
+returned `file_id` to `custom_records/add_record`. This is a two-step request:
 the upload response is parsed with `.json()`, whereas the WebSocket response
 is already parsed.
 
@@ -612,7 +612,7 @@ async function addImageRecord(file: File) {
   const { record } = await hass.connection.sendMessagePromise<{
     record: { id: string; timestamp: string; scan: { media_source: string } };
   }>({
-    type: "custom_metrics/add_record",
+    type: "custom_records/add_record",
     record_type: "xray",
     fields: { scan: { file_id: upload.file_id } },
   });
@@ -639,7 +639,7 @@ Subsequent `add_record` response (the same public shape as a server-path image):
     "id": "b4529947-faa9-46e7-b115-d2a60c55ef3c",
     "timestamp": "2024-06-01T08:30:00Z",
     "scan": {
-      "media_source": "media-source://custom_metrics/xray/b4529947-faa9-46e7-b115-d2a60c55ef3c/scan"
+      "media_source": "media-source://custom_records/xray/b4529947-faa9-46e7-b115-d2a60c55ef3c/scan"
     }
   }
 }
@@ -664,7 +664,7 @@ interface ImageFieldValue {
 const { records } = await hass.connection.sendMessagePromise<{
   records: Array<{ id: string; scan?: ImageFieldValue | null }>;
 }>({
-  type: "custom_metrics/list_records",
+  type: "custom_records/list_records",
   record_type: "xray",
 });
 

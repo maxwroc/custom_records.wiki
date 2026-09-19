@@ -1,7 +1,7 @@
 Add a card to any dashboard with:
 
 ```yaml
-type: custom:custom-metrics-card
+type: custom:custom-records-card
 record_type: blood_pressure
 title: Blood Pressure
 ```
@@ -43,7 +43,7 @@ Use a non-image field for a different header and select fields to display as
 overlays:
 
 ```yaml
-type: custom:custom-metrics-card
+type: custom:custom-records-card
 record_type: doorbell_visits
 image_header_field: visitor
 image_overlay_fields:
@@ -67,7 +67,7 @@ A read-only card for a wall-mounted dashboard, showing just the last week with
 no add/delete actions:
 
 ```yaml
-type: custom:custom-metrics-card
+type: custom:custom-records-card
 record_type: blood_pressure
 show_add_record: false
 show_actions: false
@@ -82,7 +82,7 @@ any condition are hidden). Filtering happens on the server, so it also reduces
 what's fetched, not just what's displayed.
 
 ```yaml
-type: custom:custom-metrics-card
+type: custom:custom-records-card
 record_type: weight
 title: Max's Weight
 filter:
@@ -120,7 +120,7 @@ you like — handy for record types with many fields where you only care about a
 few in the at-a-glance table:
 
 ```yaml
-type: custom:custom-metrics-card
+type: custom:custom-records-card
 record_type: blood_pressure
 columns:
   - diastolic

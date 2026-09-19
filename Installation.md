@@ -1,18 +1,24 @@
+**Fresh setup required:** Custom Records replaces Custom Metrics Recorder.
+Existing records, configuration, and old action/card names are not migrated.
+Back up anything you want to keep before removing the old integration:
+removing it from **Settings → Devices & Services** deletes its stored records
+and image files.
+
 ## HACS (recommended)
 
 1. In HACS, add this repository as a custom repository (category:
-   **Integration**): `https://github.com/maxwroc/custom_metrics`.
-2. Install **Custom Metrics Recorder** and restart Home Assistant.
+   **Integration**): `https://github.com/maxwroc/custom_records`.
+2. Install **Custom Records** and restart Home Assistant.
 
 ## Manual
 
-Copy `custom_components/custom_metrics` into your Home Assistant
+Copy `custom_components/custom_records` into your Home Assistant
 `config/custom_components/` directory and restart Home Assistant.
 
 ## Adding the integration
 
 Settings → Devices & Services → **Add Integration** → search for
-"Custom Metrics Recorder" → confirm.
+"Custom Records" → confirm.
 
 That's it — no YAML required at any point, and only **one instance** is needed
 (it manages all of your record types).

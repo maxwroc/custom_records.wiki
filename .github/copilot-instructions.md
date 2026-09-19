@@ -1,7 +1,7 @@
-# Project Guidelines (custom_metrics wiki)
+# Project Guidelines (custom_records wiki)
 
 This repository is the GitHub wiki for the
-[`maxwroc/custom_metrics`](https://github.com/maxwroc/custom_metrics) integration.
+[`maxwroc/custom_records`](https://github.com/maxwroc/custom_records) integration.
 Each top-level `.md` file is a wiki page; `_Sidebar.md` is the navigation shown
 on every page.
 

@@ -6,7 +6,7 @@ instance pre-configured with the integration.
 ## Repository layout
 
 ```
-custom_components/custom_metrics/   # the integration
+custom_components/custom_records/   # the integration
   __init__.py            # setup / entry lifecycle
   config_flow.py         # UI config + options flow (record types, fields)
   models.py, schema.py   # record type / field models + validation
@@ -20,7 +20,7 @@ custom_components/custom_metrics/   # the integration
   record_view.py          # public record serialization, incl. media_source URIs
   export_view.py          # CSV download HTTP view
   frontend.py            # serves + registers the bundled card
-  www/custom-metrics-card.js   # the Lovelace card (plain JS, no build)
+  www/custom-records-card.js   # the Lovelace card (plain JS, no build)
 config/                  # HA config used by the dev instance
 tests/                   # pytest suite
 scripts/                 # setup / develop / lint helpers
@@ -39,7 +39,7 @@ load the repo into it:
    **Dev Containers: Clone Repository in Named Container Volume…** — this is the
    recommended way to load the project (it clones into an isolated volume,
    which is faster and avoids bind-mount/permission issues). Point it at your
-   fork/clone of `https://github.com/maxwroc/custom_metrics`.
+   fork/clone of `https://github.com/maxwroc/custom_records`.
    - Already have the repo checked out locally? Open the folder in VS Code and
      choose **Dev Containers: Reopen in Container** instead.
 3. Wait for the container to build. On first creation VS Code runs
@@ -47,8 +47,7 @@ load the repo into it:
    dependencies. The container uses Python 3.14.
 4. Run `scripts/develop` (see below) to start Home Assistant. Port **8123** is
    forwarded, so open http://localhost:8123 and add the integration
-   (Settings → Devices & Services → Add Integration → "Custom Metrics
-   Recorder").
+   (Settings → Devices & Services → Add Integration → "Custom Records").
 
 ## Scripts
 
@@ -66,7 +65,7 @@ scripts/develop
 ```
 
 Then open http://localhost:8123 and add the integration
-(Settings → Devices & Services → Add Integration → "Custom Metrics Recorder").
+(Settings → Devices & Services → Add Integration → "Custom Records").
 
 ## Tests
 
@@ -97,6 +96,6 @@ ruff check . --fix
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](https://github.com/maxwroc/custom_metrics/blob/main/CONTRIBUTING.md).
+See [`CONTRIBUTING.md`](https://github.com/maxwroc/custom_records/blob/main/CONTRIBUTING.md).
 In short: fork, branch from `main`, update docs for any user-facing change,
 follow the validation guidance above, and open a pull request.

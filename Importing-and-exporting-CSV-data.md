@@ -5,7 +5,7 @@ Assistant instances, or analyzing your data in a spreadsheet.
 
 ## Relationship to Home Assistant backups
 
-Normal Home Assistant backups already include the Custom Metrics database. The
+Normal Home Assistant backups already include the Custom Records database. The
 integration pauses new database operations and closes the database while HA
 copies the backup, then validates and reopens it afterwards. The CSV
 export/import below remains useful for restoring or moving **individual record
@@ -45,7 +45,7 @@ imports (e.g. a scheduled backup).
 ### Export
 
 ```yaml
-action: custom_metrics.export_records
+action: custom_records.export_records
 data:
   record_type: blood_pressure
   path: /config/www/blood_pressure_backup.csv
@@ -58,7 +58,7 @@ instead of writing a file.
 ### Import
 
 ```yaml
-action: custom_metrics.import_records
+action: custom_records.import_records
 data:
   record_type: blood_pressure
   path: /config/www/blood_pressure_backup.csv
@@ -74,7 +74,7 @@ triggers:
   - trigger: time
     at: "03:00:00"
 actions:
-  - action: custom_metrics.export_records
+  - action: custom_records.export_records
     data:
       record_type: blood_pressure
       path: /config/www/backups/blood_pressure.csv
