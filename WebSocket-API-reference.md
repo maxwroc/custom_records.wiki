@@ -9,8 +9,10 @@ TypeScript snippets below highlight where that JSON arrives — look for the
 
 Examples assume the card has Home Assistant's `hass` object. The client manages
 the WebSocket message ID and unwraps the result envelope: do not call
-`JSON.parse` or read `response.result`. Record IDs are UUID **strings**, not
-numbers. Example record types and field keys must exist in your configuration.
+`JSON.parse` or read `response.result`. Record IDs are opaque **strings**, not
+numbers: new records use UUIDs, but CSV imports can preserve arbitrary text
+IDs. Keep IDs exactly as returned; do not parse or normalize them. Example
+record types and field keys must exist in your configuration.
 
 ## Contents
 
@@ -83,16 +85,25 @@ bp?.fields.forEach((f) => console.log(f.key, f.label, f.type));
 
 ### `custom_records/list_records`
 
+#### Non-paginated listing
+
 Params:
 
 - `record_type` (required)
 - `start` / `end` — optional ISO datetimes
-- `limit` — optional max rows, newest first (a server-side cap of **500**
-  always applies even if you omit it or ask for more)
+- `order` — optional: `desc` (default, newest first) or `asc` (oldest first).
+  Orders by timestamp, then record ID in the same direction using binary text
+  ordering. The order is independent of `limit` in both listing modes.
+- `limit` — optional max rows, default **500**; larger values are capped at
+  **500**. WebSocket listing never returns an unbounded result.
 - `filter` — optional (see [Filtering](Dashboard-card#filtering))
 
 Returns records wrapped as `{"records": [...]}`, where each record has the shape
 `{"id": ..., "timestamp": ..., ...your fields}`.
+Without opting into pagination, the response remains exactly this shape: no
+`has_more` or `next_cursor` is added. The limit is not a total-history count,
+and a non-paginated response does not establish that all matching records were
+read.
 
 **Request example**
 
@@ -108,6 +119,7 @@ const { records } = await hass.connection.sendMessagePromise<{
 }>({
   type: "custom_records/list_records",
   record_type: "blood_pressure",
+  order: "desc",
   limit: 20,
   // start: "2024-06-01T00:00:00Z",
   // end: "2024-06-30T23:59:59Z",
@@ -126,6 +138,127 @@ records.forEach((r) => console.log(r.timestamp, r.systolic));
   ]
 }
 ```
+
+#### Paginated listing
+
+Add `paginate: true` to list more than 500 records in separate requests:
+
+- `record_type`, `start`, `end`, `filter`, and `order` retain their normal
+  meanings. Capture them once and resend the same scope on every page, including filter
+  condition order. Changing `order` with an existing cursor produces
+  `cursor_query_mismatch`; start a new traversal to change direction.
+- `limit` is the optional page size: omitted means **500**, and larger values
+  are capped at **500**, as with non-paginated listing. Use a size from
+  **1 to 500**; it can change between pages without invalidating the cursor.
+- `cursor` is omitted or `null` for the first page. For each subsequent page,
+  send the previous response's `next_cursor` unchanged. It is opaque: never
+  decode, construct, or persist it as a durable bookmark.
+- A cursor cannot be used without `paginate: true`; even `cursor: null` without
+  pagination is rejected with `invalid_cursor`.
+
+```ts
+interface RecordPage {
+  records: MetricRecord[];
+  has_more: boolean;
+  next_cursor: string | null;
+}
+
+const scope = {
+  record_type: "blood_pressure",
+  order: "desc",
+  end: new Date().toISOString(), // capture once, not again for each page
+};
+
+const first = await hass.connection.sendMessagePromise<RecordPage>({
+  type: "custom_records/list_records",
+  ...scope,
+  paginate: true,
+  limit: 20,
+});
+```
+
+Only after the user requests another page, use the returned cursor:
+
+```ts
+if (first.has_more && first.next_cursor !== null) {
+  const next = await hass.connection.sendMessagePromise<RecordPage>({
+    type: "custom_records/list_records",
+    ...scope,
+    paginate: true,
+    limit: 20,
+    cursor: first.next_cursor,
+  });
+  console.log(next.records);
+}
+```
+
+**Response example**
+
+```json
+{
+  "records": [
+    {"id": "imported-reading-A", "timestamp": "2024-06-01T00:00:00Z", "systolic": 120}
+  ],
+  "has_more": true,
+  "next_cursor": "<opaque server-issued cursor>"
+}
+```
+
+The final page has `has_more: false` and `next_cursor: null`; its `records`
+can be nonempty or empty. Always use these fields rather than comparing the
+page length with `limit`. `has_more` is equivalent to `next_cursor !== null`.
+There is no total-count or offset field.
+
+**Order and consistency**
+
+Pages follow `order`: `desc` seeks strictly below the last returned
+`(timestamp, id)` pair, while `asc` seeks strictly above it. Both timestamp and
+ID use the selected direction, with binary text ordering for IDs. The server
+preserves exact timestamp microseconds and arbitrary text IDs in its keyset;
+clients must not rebuild boundaries with JavaScript millisecond timestamps,
+subtract time, or locale-sort IDs.
+
+Each page is a **live read, not a snapshot**. With `desc`, new records above
+the last page's boundary are not inserted into subsequent pages; newly
+backdated records below it can appear later. With `asc`, the reverse applies:
+new records above the boundary can appear later if within the query's range,
+while records inserted below it are not revisited. Start a new traversal to
+see records inserted on the already-passed side of the boundary.
+Deleted or retention-pruned records may disappear before they are fetched.
+Deleting the boundary record does not invalidate the saved boundary.
+
+Capturing an `end` bound limits the query's time range but does not freeze its
+membership. Deduplicate appended records by exact ID and preserve server
+order. Advance to the returned cursor even if deduplication removes overlap;
+a non-advancing cursor is a protocol error, not a reason to loop.
+
+**Retry and recovery**
+
+Cursors are non-consuming: retry the same cursor and scope after a failed page
+read. This retries a live query, not a cached response, so concurrent writes
+can change its rows. Keep already displayed rows and the current cursor until
+a page succeeds. Re-reading a page that ends at the same record returns the
+same `next_cursor`.
+
+The server keeps cursors in a bounded runtime cache with a **30-minute idle
+expiry**, renewed when a matching cursor is successfully resolved, even if the
+subsequent query fails. The cache holds at most **1,024 handles** and **4 MiB**
+of accounted cursor state. Eviction, integration restart, or record-type/runtime
+replacement can invalidate cursors sooner; they are not durable across reloads.
+
+| Error | Meaning | Card behavior |
+| --- | --- | --- |
+| `invalid_cursor` | The cursor has an invalid type/format, or is supplied without pagination. | Show the error; do not treat it as the end of history. |
+| `cursor_expired` | A well-formed handle is unknown, expired, evicted, or invalidated by a reload. | Keep loaded rows and offer an explicit **Restart history** action. |
+| `cursor_query_mismatch` | The cursor does not belong to the requested query scope, including its `order`. | Fix the scope or explicitly start a new traversal; do not append a different query. |
+| `pagination_resource_limit` | The exact cursor state cannot fit the cache's byte budget. | Show the resource error; do not truncate IDs, skip records, or claim completion. |
+
+Do not automatically restart and merge a fresh first page into an old list.
+See [custom-card pagination](Custom-card-development#loading-history-on-demand)
+for an on-demand loading example. Use
+[`aggregate_records`](#custom_recordsaggregate_records) or
+[`get_field_stats`](#custom_recordsget_field_stats) for summaries and charts,
+not a background loop that drains every raw history page.
 
 ### `custom_records/add_record`
 
