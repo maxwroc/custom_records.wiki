@@ -13,6 +13,29 @@ On the Custom Records card (Settings → Devices & Services), click
 3. Choose **Add another field** and repeat for `Diastolic` and `Pulse`.
 4. Finish — the record type is available immediately, no restart needed.
 
+## Importing a field definition
+
+Instead of adding fields one by one, you can paste a **JSON or YAML field
+definition** into the optional **Field definition** box on the first screen,
+alongside the name:
+
+```json
+{"fields": [
+  {"key": "systolic", "label": "Systolic", "type": "number", "required": true},
+  {"key": "diastolic", "label": "Diastolic", "type": "number", "required": true}
+]}
+```
+
+A bare field list (without the surrounding `fields` object) also works. Leave
+the box blank to add fields manually on the next screen instead. The whole
+definition must be valid before anything is created — only the fields are
+imported, not the name or other settings, and this option isn't available
+when reconfiguring an existing type.
+
+Each field accepts `key`, `label` (or `name`), `type` (defaults to `text`),
+`required`, `unit`, `default`, and `options` (a string list or
+comma-separated string). A missing key is generated from the label.
+
 ## Field types
 
 `number`, `text`, `long_text`, `boolean`, `datetime`, `single_select`,
