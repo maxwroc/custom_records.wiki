@@ -22,7 +22,7 @@ anything under Settings → Dashboards → Resources.
 | `filter` | *(none)* | Only show/count records matching every condition — see [Filtering](#filtering) below. |
 | `columns` | *(none, all fields)* | Only show these table columns, in this order — see [Choosing which columns to show](#choosing-which-columns-to-show) below. |
 | `show_add_record` | `true` | Show the "Add record" button (which opens the add-record popup). |
-| `show_actions` | `true` | Show a per-row actions menu (⋮) with Delete, which asks for confirmation before removing the record. |
+| `show_actions` | `true` | Show a per-row actions menu (⋮) with [Edit](Adding-a-record#editing-a-record) and Delete. Delete asks for confirmation before removing the record. |
 | `image_header_field` | `timestamp` | Image preview dialog title: the formatted record timestamp, or a non-image field key shown as `Label: value`. |
 | `image_overlay_fields` | `[]` | Ordered list of `{field, label?}` objects for non-image fields to display over the preview. Labels default to the configured field labels. |
 
@@ -64,7 +64,7 @@ label, reorder, and remove overlay fields.
 ## Read-only example
 
 A read-only card for a wall-mounted dashboard, showing just the last week with
-no add/delete actions:
+no add/edit/delete actions:
 
 ```yaml
 type: custom:custom-records-card

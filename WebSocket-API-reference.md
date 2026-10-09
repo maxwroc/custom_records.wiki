@@ -19,6 +19,7 @@ record types and field keys must exist in your configuration.
 - [`custom_records/list_record_types`](#custom_recordslist_record_types)
 - [`custom_records/list_records`](#custom_recordslist_records)
 - [`custom_records/add_record`](#custom_recordsadd_record)
+- [`custom_records/update_record`](#custom_recordsupdate_record)
 - [`custom_records/delete_record`](#custom_recordsdelete_record)
 - [`custom_records/validate_image_path`](#custom_recordsvalidate_image_path)
 - [`custom_records/aggregate_records`](#custom_recordsaggregate_records)
@@ -299,6 +300,76 @@ console.log("stored id", record.id);
   }
 }
 ```
+
+### `custom_records/update_record`
+
+Edits an existing record without changing its ID. This is a WebSocket command,
+not a Home Assistant action.
+
+Params:
+
+- `record_type` (required) — the record type ID.
+- `record_id` (required) — the exact string ID from a returned record.
+- `fields` (required) — the **complete replacement field map**, not just the
+  changes. Include every required field and every value you want to keep.
+  Omitted optional fields reset to their configured default, or clear if there
+  is no default. Use `null` to clear an optional field even if it has a default.
+- `timestamp` — optional ISO datetime; omitted means **keep the existing
+  timestamp**, not "now".
+
+Returns `{"record": {...}}` with the full updated record, in the same format as
+`add_record`. For example, updating the blood-pressure record above:
+
+```ts
+const { record } = await hass.connection.sendMessagePromise<{
+  record: { id: string; timestamp: string; [field: string]: unknown };
+}>({
+  type: "custom_records/update_record",
+  record_type: "blood_pressure",
+  record_id: "b4529947-faa9-46e7-b115-d2a60c55ef3c",
+  fields: { systolic: 125, diastolic: 80, pulse: 65 },
+});
+
+// Response JSON: same ID and timestamp, with systolic now 125.
+console.log(record);
+```
+
+Errors include `not_found` (record missing), `unknown_record_type`,
+`invalid_fields`, `invalid_datetime`, and `invalid_image`. Successful updates
+fire the usual `custom_records_updated` event.
+
+#### Updating images
+
+For each image field, choose what to send:
+
+| Goal | Field value |
+| --- | --- |
+| **Keep** the current image | Its unchanged `{"media_source": "..."}` object from a returned record. |
+| **Replace** it | A new server-side source path or `{"file_id": "..."}` from a fresh browser upload. See [Image fields](#image-fields). |
+| **Remove** it | `null` (optional image fields only). |
+
+**Leaving an image field out does not keep its image**: the same omission
+rules as other fields apply. A required image must be kept or replaced.
+To keep an image, pass the whole object, not just its URI string, filename, or
+resolved display URL. The reference must belong to the **same record and same
+field**; you cannot copy an image from another record using its reference.
+
+For example, if `existing` is a returned `doorbell_visits` record whose fields
+are `photo` and `people_count`, this changes the count and keeps the photo:
+
+```ts
+await hass.connection.sendMessagePromise({
+  type: "custom_records/update_record",
+  record_type: "doorbell_visits",
+  record_id: existing.id,
+  fields: { people_count: 2, photo: existing.photo },
+});
+```
+
+After a successful replacement or removal, the old managed image file is
+deleted only if no record still uses it. A failed update leaves the stored
+record and its images unchanged; a consumed upload may need uploading again
+before retrying.
 
 ### `custom_records/delete_record`
 
@@ -654,10 +725,12 @@ the ungrouped `delta` and `delta_pct` properties.
 
 ## Image fields
 
-**On write** (`add_record`), an `image`-type field accepts either a source file
-path on the Home Assistant server or `{"file_id": "..."}` from a browser upload.
+**For new images** (`add_record` or `update_record`), an `image`-type field accepts
+a source file path on the Home Assistant server or `{"file_id": "..."}` from a
+browser upload.
 The integration copies the image into its own managed storage. These are input
-values, not the image objects returned by record APIs.
+values, not the image objects returned by record APIs. To keep or remove an
+existing image, see [Updating images](#updating-images).
 
 ### Adding an image from a server path
 
@@ -699,7 +772,8 @@ console.log(record.id, record.scan.media_source);
 Use a file input with
 `accept=".jpg,.jpeg,.png,.gif,.webp,.bmp"`. At form submission, upload the selected
 `File` to Home Assistant's HTTP `/api/file_upload` endpoint, then pass the
-returned `file_id` to `custom_records/add_record`. This is a two-step request:
+returned `file_id` to `custom_records/add_record` or
+`custom_records/update_record`. This is a two-step request:
 the upload response is parsed with `.json()`, whereas the WebSocket response
 is already parsed.
 
@@ -780,8 +854,9 @@ Subsequent `add_record` response (the same public shape as a server-path image):
 
 ### Displaying a stored image
 
-**On read** (`list_records` / `add_record` responses), the same field comes back
-as an object containing a `media_source` URI, not the file bytes or its filename.
+**On read** (`list_records` / `add_record` / `update_record` responses), a stored
+image comes back as an object containing a `media_source` URI, not the file
+bytes or its filename.
 Use the returned URI rather than constructing it from the record ID yourself.
 
 The URI is an identifier, not an HTTP image URL. Resolve it through Home

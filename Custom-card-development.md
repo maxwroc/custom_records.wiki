@@ -45,10 +45,16 @@ await hass.connection.sendMessagePromise({
 
 Record IDs are opaque strings, including arbitrary text IDs from CSV imports;
 preserve them exactly rather than assuming every ID is a UUID.
-Image fields accept either a server-side source path
-or an uploaded `file_id` when adding a record; returned image fields expose a
-`media_source` URI. See the [image examples](WebSocket-API-reference#image-fields)
+Image fields accept a server-side source path or an uploaded `file_id` when
+adding or replacing an image; returned image fields expose a `media_source`
+URI. See the [image examples](WebSocket-API-reference#image-fields)
 for browser upload, response handling, and resolving a displayable URL.
+
+To edit a record, use
+[`custom_records/update_record`](WebSocket-API-reference#custom_recordsupdate_record)
+with its exact ID and the complete field map, not just changed values. Pass
+back each existing image's `media_source` object to keep it; omitting an image
+does not preserve it. See [Updating images](WebSocket-API-reference#updating-images).
 
 ## Staying in sync
 

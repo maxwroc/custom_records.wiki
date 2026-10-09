@@ -43,9 +43,9 @@ the long term. Custom Records was created to solve exactly that:
   several fields (e.g. systolic + diastolic + pulse) is a single atomic record,
   not a handful of unrelated helpers that are hard to keep together and manage.
 
-Custom Records gives you a proper little **multi-field, append-only
-log per record type**: real timestamped rows, typed fields (numbers, text,
-booleans, dates, selects, even images), stored in an integration-owned SQLite
+Custom Records gives you a proper little **multi-field log per record type**:
+real timestamped rows, typed fields (numbers, text, booleans, dates, selects,
+even images), stored in an integration-owned SQLite
 database, all configured from the UI and available to automations, the
 WebSocket API, and the dashboard card.
 

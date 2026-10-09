@@ -92,6 +92,18 @@ The `add_record` service is also exposed over the WebSocket API as
 `custom_records/add_record` — see the
 [WebSocket API reference](WebSocket-API-reference).
 
+## Editing a record
+
+Use the card's per-row actions menu (⋮ → Edit) to change fields or the
+timestamp. Existing images stay unless you replace or clear them; required
+images cannot be cleared without a replacement.
+
+For your own frontend, use
+[`custom_records/update_record`](WebSocket-API-reference#custom_recordsupdate_record).
+Send the full field map, not just the changes, and explicitly include images
+you want to keep — see [Updating images](WebSocket-API-reference#updating-images).
+There is no `custom_records.update_record` action for automations.
+
 ## Deleting a record
 
 Delete individual records from the card's per-row actions menu (⋮ → Delete,
